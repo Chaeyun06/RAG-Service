@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>KnowledgeBase - Intelligent RAG Platform</title>
+    <meta
+      name="description"
+      content="Build intelligent knowledge bases from wikis, Slack channels, and file uploads. Enterprise-grade RAG platform for teams."
+    />
+    <meta name="author" content="KnowledgeBase" />
+
+    <meta
+      property="og:title"
+      content="KnowledgeBase - Intelligent RAG Platform"
+    />
+    <meta
+      property="og:description"
+      content="Build intelligent knowledge bases from wikis, Slack channels, and file uploads."
+    />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://lovable.dev/opengraph-image-p98pqg.png"
+    />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@KnowledgeBase" />
+    <meta
+      name="twitter:image"
+      content="https://lovable.dev/opengraph-image-p98pqg.png"
+    />
+
+    <!-- Theme initialization script to prevent flash -->
+    <script>
+      (function () {
+        const theme = localStorage.getItem("theme") || "dark";
+        if (theme === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      })();
+    </script>
+  </head>
+
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

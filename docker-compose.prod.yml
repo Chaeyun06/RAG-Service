@@ -1,0 +1,101 @@
+version: '3.8'
+
+# 프로덕션 배포용 docker-compose 파일
+# Docker Hub에 업로드된 이미지를 사용합니다
+# 사용법: docker-compose -f docker-compose.prod.yml up -d
+
+services:
+  # Backend service (FastAPI)
+  backend:
+    # 빌드 대신 이미지 사용 (YOUR_DOCKER_USERNAME을 실제 사용자명으로 변경)
+    image: YOUR_DOCKER_USERNAME/rag-backend:latest
+    container_name: rag-backend
+    ports:
+      - "8000:8000"
+    environment:
+      # OpenAI API Key - .env 파일에서 가져오거나 직접 설정
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      
+      # OpenSearch 설정
+      - OPENSEARCH_HOST=${OPENSEARCH_HOST:-opensearch}
+      - OPENSEARCH_PORT=${OPENSEARCH_PORT:-9200}
+      - OPENSEARCH_USERNAME=${OPENSEARCH_USERNAME:-admin}
+      - OPENSEARCH_PASSWORD=${OPENSEARCH_PASSWORD:-admin}
+      - OPENSEARCH_USE_SSL=${OPENSEARCH_USE_SSL:-false}
+      
+      # Slack 설정 (선택사항)
+      - SLACK_BOT_TOKEN=${SLACK_BOT_TOKEN:-}
+      
+      # AWS 설정 (OpenSearch AWS 사용 시)
+      - AWS_REGION=${AWS_REGION:-}
+      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
+      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
+      
+      # Atlassian 설정 (선택사항)
+      - ATLASSIAN_API_TOKEN=${ATLASSIAN_API_TOKEN:-}
+      - ATLASSIAN_EMAIL=${ATLASSIAN_EMAIL:-}
+      - ATLASSIAN_SITE_URL=${ATLASSIAN_SITE_URL:-}
+    volumes:
+      # 데이터만 영구 저장 (코드는 이미지에 포함됨)
+      - backend-data:/app/data
+    restart: unless-stopped
+    networks:
+      - rag-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Frontend service (React + Vite + Nginx)
+  frontend:
+    # 빌드 대신 이미지 사용 (YOUR_DOCKER_USERNAME을 실제 사용자명으로 변경)
+    image: YOUR_DOCKER_USERNAME/rag-frontend:latest
+    container_name: rag-frontend
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+    networks:
+      - rag-network
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # OpenSearch service
+  opensearch:
+    image: opensearchproject/opensearch:2.11.0
+    container_name: rag-opensearch
+    environment:
+      - discovery.type=single-node
+      - OPENSEARCH_JAVA_OPTS=-Xms512m -Xmx512m
+      - DISABLE_SECURITY_PLUGIN=true
+    ports:
+      - "9200:9200"
+      - "9600:9600"
+    volumes:
+      - opensearch-data:/usr/share/opensearch/data
+    restart: unless-stopped
+    networks:
+      - rag-network
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9200/_cluster/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+
+volumes:
+  backend-data:
+    driver: local
+  opensearch-data:
+    driver: local
+
+networks:
+  rag-network:
+    driver: bridge
+
